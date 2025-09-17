@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial Filtering</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 1200px;
+        }
+
+        h1, h2 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .filter-options-section {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 20px;
+        }
+
+        #filterSelect {
+            padding: 8px 12px;
+            font-size: 16px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            margin-top: 10px;
+        }
+
+        #contentWrapper.hidden {
+            display: none;
+        }
+
+        .input-section, .output-section, .calculation-trace-section {
+            margin-bottom: 30px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 20px;
+        }
+
+        .input-section button {
+            display: block;
+            margin: 20px auto 0;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .input-section button:hover {
+            background-color: #0056b3;
+        }
+        
+        .random-range {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .random-range label {
+            font-size: 14px;
+        }
+        
+        .random-range input {
+            width: 60px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 40px);
+            gap: 5px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .matrix-cell {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #ccc;
+            background-color: #e9e9e9;
+            font-size: 14px;
+            font-weight: bold;
+            color: #555;
+            box-sizing: border-box;
+        }
+        
+        #inputMatrix .matrix-cell {
+            background-color: #e9e9e9;
+        }
+
+        #inputMatrix .matrix-cell.highlighted {
+            background-color: #ffed99;
+            box-shadow: 0 0 5px #ffcc00;
+        }
+
+        #outputMatrix .matrix-cell {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        #outputMatrix .matrix-cell:hover {
+            background-color: #d1e7ff;
+        }
+
+        #outputMatrix .matrix-cell.selected {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .calculation-trace {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+
+        .trace-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .trace-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 40px);
+            gap: 5px;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .trace-calculation {
+            background-color: #e6f7ff;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Spatial Filtering Demo</h1>
+
+    <div class="filter-options-section">
+        <h2>Pilih Tipe Filter</h2>
+        <select id="filterSelect">
+            <option value="none">-- Pilih Filter --</option>
+            <option value="mean">Spatial Filtering</option>
+            <option value="gaussian">Lowpass Spatial Filtering</option>
+            <option value="highpass">Highpass Spatial Filtering</option>
+            <option value="high-boost">High-boost Filtering</option>
+            <option value="median">Median Filter</option>
+            <option value="prewitt">Prewitt Filter</option>
+            <option value="sobel">Sobel Filter</option>
+        </select>
+    </div>
+
+    <div id="contentWrapper" class="hidden">
+        <div class="input-section">
+            <h2>Matriks Input (7x7 piksel)</h2>
+            <div class="random-range">
+                <label for="minRange">Minimum:</label>
+                <input type="number" id="minRange" value="0">
+                <label for="maxRange">Maximum:</label>
+                <input type="number" id="maxRange" value="2">
+            </div>
+            <div id="inputMatrix" class="matrix-grid"></div>
+            <button id="generateRandomInput">Hasilkan Input Acak Baru</button>
+        </div>
+
+        <div class="output-section">
+            <h2>Matriks Output (7x7 piksel)</h2>
+            <div id="outputMatrix" class="matrix-grid"></div>
+        </div>
+
+        <div class="calculation-trace-section">
+            <h2>Jejak Perhitungan</h2>
+            <p>Klik pada piksel output untuk melihat detail perhitungannya.</p>
+            <div id="calculationTrace">
+                <!-- Jejak perhitungan akan ditampilkan di sini -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const INPUT_SIZE = 7;
+    const FILTER_SIZE = 3;
+    const PADDING = 1;
+    const OUTPUT_SIZE = INPUT_SIZE + 2 * PADDING - FILTER_SIZE + 1;
+
+    let inputMatrix = [];
+    let outputMatrix = [];
+
+    const filters = {
+        'mean': {
+            weights: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+            divisor: 9
+        },
+        'gaussian': {
+            weights: [1, 2, 1, 2, 4, 2, 1, 2, 1],
+            divisor: 16
+        },
+        'highpass': {
+            weights: [-1, -1, -1, -1, 8, -1, -1, -1, -1],
+            divisor: 1
+        },
+        'high-boost': {
+            highpassWeights: [-1, -1, -1, -1, 8, -1, -1, -1, -1],
+            boostFactor: 1.5
+        },
+        'median': {
+            weights: null,
+            divisor: null
+        },
+        'prewitt': {
+            Gx: [-1, 0, 1, -1, 0, 1, -1, 0, 1],
+            Gy: [-1, -1, -1, 0, 0, 0, 1, 1, 1]
+        },
+        'sobel': {
+            Gx: [-1, 0, 1, -2, 0, 2, -1, 0, 1],
+            Gy: [-1, -2, -1, 0, 0, 0, 1, 2, 1]
+        }
+    };
+
+    const inputMatrixEl = document.getElementById('inputMatrix');
+    const outputMatrixEl = document.getElementById('outputMatrix');
+    const generateRandomInputBtn = document.getElementById('generateRandomInput');
+    const filterSelectEl = document.getElementById('filterSelect');
+    const calculationTraceEl = document.getElementById('calculationTrace');
+    const contentWrapperEl = document.getElementById('contentWrapper');
+    const minRangeEl = document.getElementById('minRange');
+    const maxRangeEl = document.getElementById('maxRange');
+    
+    // Fungsi untuk mendapatkan nilai piksel dengan efek tiling
+    function getTiledPixelValue(row, col) {
+        const tiledRow = (row % INPUT_SIZE + INPUT_SIZE) % INPUT_SIZE;
+        const tiledCol = (col % INPUT_SIZE + INPUT_SIZE) % INPUT_SIZE;
+        return inputMatrix[tiledRow][tiledCol];
+    }
+    
+    // Fungsi untuk menyorot jendela 3x3 di matriks input
+    function highlightInputWindow(outputRow, outputCol) {
+        // Hapus sorotan sebelumnya
+        document.querySelectorAll('#inputMatrix .matrix-cell').forEach(cell => {
+            cell.classList.remove('highlighted');
+        });
+
+        const startRow = outputRow - PADDING;
+        const startCol = outputCol - PADDING;
+        
+        for (let r = 0; r < FILTER_SIZE; r++) {
+            for (let c = 0; c < FILTER_SIZE; c++) {
+                const globalRow = startRow + r;
+                const globalCol = startCol + c;
+                
+                const tiledRow = (globalRow % INPUT_SIZE + INPUT_SIZE) % INPUT_SIZE;
+                const tiledCol = (globalCol % INPUT_SIZE + INPUT_SIZE) % INPUT_SIZE;
+                
+                const cellIndex = tiledRow * INPUT_SIZE + tiledCol;
+                const cell = inputMatrixEl.children[cellIndex];
+                if (cell) {
+                    cell.classList.add('highlighted');
+                }
+            }
+        }
+    }
+
+    function toggleContentVisibility(show) {
+        if (show) {
+            contentWrapperEl.classList.remove('hidden');
+        } else {
+            contentWrapperEl.classList.add('hidden');
+        }
+    }
+
+    function generateRandomInputMatrix() {
+        const min = parseInt(minRangeEl.value) || 0;
+        const max = parseInt(maxRangeEl.value) || 2;
+        
+        inputMatrix = Array(INPUT_SIZE).fill(0).map(() =>
+            Array(INPUT_SIZE).fill(0).map(() => Math.floor(Math.random() * (max - min + 1)) + min)
+        );
+        renderMatrix(inputMatrix, inputMatrixEl, 'input');
+        applySpatialFilter();
+    }
+
+    function renderMatrix(matrix, targetElement, type) {
+        targetElement.innerHTML = '';
+        const size = matrix.length;
+        targetElement.style.gridTemplateColumns = `repeat(${size}, 40px)`;
+
+        for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+                const cell = document.createElement('div');
+                cell.classList.add('matrix-cell');
+                if (type === 'input') {
+                    cell.textContent = matrix[r][c];
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                } else if (type === 'output') {
+                    cell.textContent = typeof matrix[r][c] === 'number' ? matrix[r][c].toFixed(2) : matrix[r][c];
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    cell.addEventListener('click', handleOutputCellClick);
+                }
+                targetElement.appendChild(cell);
+            }
+        }
+    }
+
+    function applySpatialFilter() {
+        const selectedFilterType = filterSelectEl.value;
+        
+        if (selectedFilterType === 'none') {
+            toggleContentVisibility(false);
+            return;
+        }
+        
+        toggleContentVisibility(true);
+        
+        outputMatrix = Array(OUTPUT_SIZE).fill(0).map(() => Array(OUTPUT_SIZE).fill(0));
+
+        for (let r = 0; r < OUTPUT_SIZE; r++) {
+            for (let c = 0; c < OUTPUT_SIZE; c++) {
+                const windowValues = [];
+                for (let fr = 0; fr < FILTER_SIZE; fr++) {
+                    for (let fc = 0; fc < FILTER_SIZE; fc++) {
+                        const globalRow = r + fr - PADDING;
+                        const globalCol = c + fc - PADDING;
+                        windowValues.push(getTiledPixelValue(globalRow, globalCol));
+                    }
+                }
+                
+                let result;
+
+                switch (selectedFilterType) {
+                    case 'mean':
+                    case 'gaussian':
+                    case 'highpass':
+                        const filter = filters[selectedFilterType];
+                        let sum = 0;
+                        for (let i = 0; i < windowValues.length; i++) {
+                            sum += windowValues[i] * filter.weights[i];
+                        }
+                        result = sum / filter.divisor;
+                        break;
+                    case 'high-boost':
+                        const highpassWeights = filters['high-boost'].highpassWeights;
+                        const boostFactor = filters['high-boost'].boostFactor;
+                        let highpassSum = 0;
+                        for (let i = 0; i < windowValues.length; i++) {
+                            highpassSum += windowValues[i] * highpassWeights[i];
+                        }
+                        const originalPixel = getTiledPixelValue(r, c);
+                        result = originalPixel + (boostFactor * highpassSum);
+                        break;
+                    case 'median':
+                        const sortedValues = [...windowValues].sort((a, b) => a - b);
+                        result = sortedValues[4];
+                        break;
+                    case 'prewitt':
+                    case 'sobel':
+                        const filterKernels = filters[selectedFilterType];
+                        let gxSum = 0;
+                        let gySum = 0;
+                        for (let i = 0; i < windowValues.length; i++) {
+                            gxSum += windowValues[i] * filterKernels.Gx[i];
+                            gySum += windowValues[i] * filterKernels.Gy[i];
+                        }
+                        result = Math.sqrt(Math.pow(gxSum, 2) + Math.pow(gySum, 2));
+                        break;
+                }
+                outputMatrix[r][c] = result;
+            }
+        }
+        renderMatrix(outputMatrix, outputMatrixEl, 'output');
+        calculationTraceEl.innerHTML = '';
+        clearSelectedOutputCell();
+    }
+
+    function handleOutputCellClick(event) {
+        clearSelectedOutputCell();
+        event.target.classList.add('selected');
+
+        const row = parseInt(event.target.dataset.row);
+        const col = parseInt(event.target.dataset.col);
+
+        highlightInputWindow(row, col);
+        displayCalculationTrace(row, col);
+    }
+
+    function clearSelectedOutputCell() {
+        document.querySelectorAll('#outputMatrix .matrix-cell').forEach(cell => {
+            cell.classList.remove('selected');
+        });
+        clearInputHighlights();
+    }
+    
+    function clearInputHighlights() {
+        document.querySelectorAll('#inputMatrix .matrix-cell').forEach(cell => {
+            cell.classList.remove('highlighted');
+        });
+    }
+
+    function displayCalculationTrace(outputRow, outputCol) {
+        const selectedFilterType = filterSelectEl.value;
+        const outputValue = outputMatrix[outputRow][outputCol];
+
+        let traceHtml = `<div class="calculation-trace">`;
+        traceHtml += `<div class="trace-title">Perhitungan untuk Output[${outputRow}][${outputCol}] (Nilai: ${typeof outputValue === 'number' ? outputValue.toFixed(2) : outputValue})</div>`;
+        traceHtml += `<p>Catatan: Nilai dari luar batas (out of bounds) diambil dengan efek tiling.</p>`;
+
+        traceHtml += `<p>Jendela Input (termasuk tiling):</p>`;
+        traceHtml += `<div class="trace-grid">`;
+        const windowValues = [];
+        for (let r = 0; r < FILTER_SIZE; r++) {
+            for (let c = 0; c < FILTER_SIZE; c++) {
+                const globalRow = outputRow + r - PADDING;
+                const globalCol = outputCol + c - PADDING;
+                const val = getTiledPixelValue(globalRow, globalCol);
+                traceHtml += `<div class="matrix-cell">${val}</div>`;
+                windowValues.push(val);
+            }
+        }
+        traceHtml += `</div>`;
+
+        let calculationString = "";
+        switch (selectedFilterType) {
+            case 'mean':
+            case 'gaussian':
+            case 'highpass':
+                const filter = filters[selectedFilterType];
+                traceHtml += `<p>Perhitungan Detail:</p>`;
+                let sum = 0;
+                for (let i = 0; i < windowValues.length; i++) {
+                    const inputValue = windowValues[i];
+                    const weight = filter.weights[i];
+                    const product = inputValue * weight;
+                    if (calculationString === "") {
+                        calculationString += `(${inputValue} * ${weight})`;
+                    } else {
+                        calculationString += ` + (${inputValue} * ${weight})`;
+                    }
+                    sum += product;
+                }
+                calculationString += ` = ${sum} / ${filter.divisor} = ${(sum / filter.divisor).toFixed(2)}`;
+                break;
+
+            case 'high-boost':
+                const highpassWeights = filters['high-boost'].highpassWeights;
+                const boostFactor = filters['high-boost'].boostFactor;
+                let highpassSum = 0;
+                let highpassCalculation = "";
+                for (let i = 0; i < windowValues.length; i++) {
+                    const inputValue = windowValues[i];
+                    const weight = highpassWeights[i];
+                    if (highpassCalculation === "") {
+                        highpassCalculation += `(${inputValue} * ${weight})`;
+                    } else {
+                        highpassCalculation += ` + (${inputValue} * ${weight})`;
+                    }
+                    highpassSum += inputValue * weight;
+                }
+                const originalPixel = getTiledPixelValue(outputRow, outputCol);
+                const finalResult = originalPixel + (boostFactor * highpassSum);
+                calculationString = `Highpass: ${highpassCalculation} = ${highpassSum}\n`
+                                  + `Akhir: Asli + (Faktor Penguat * Hasil Highpass)\n`
+                                  + `       ${originalPixel} + (${boostFactor} * ${highpassSum}) = ${finalResult.toFixed(2)}`;
+                break;
+
+            case 'median':
+                const sortedValues = [...windowValues].sort((a, b) => a - b);
+                traceHtml += `<p>Perhitungan Detail (Median):</p>`;
+                calculationString = `Nilai-nilai yang Disortir: [${sortedValues.join(', ')}]\nMedian (Nilai Tengah): ${sortedValues[4]}`;
+                break;
+
+            case 'prewitt':
+            case 'sobel':
+                const filterKernels = filters[selectedFilterType];
+                let gxSum = 0;
+                let gySum = 0;
+                let gxCalculation = "";
+                let gyCalculation = "";
+                for (let i = 0; i < windowValues.length; i++) {
+                    const inputValue = windowValues[i];
+                    const gxWeight = filterKernels.Gx[i];
+                    const gyWeight = filterKernels.Gy[i];
+
+                    if (gxCalculation === "") {
+                        gxCalculation += `(${inputValue} * ${gxWeight})`;
+                    } else {
+                        gxCalculation += ` + (${inputValue} * ${gxWeight})`;
+                    }
+                    if (gyCalculation === "") {
+                        gyCalculation += `(${inputValue} * ${gyWeight})`;
+                    } else {
+                        gyCalculation += ` + (${inputValue} * ${gyWeight})`;
+                    }
+
+                    gxSum += inputValue * gxWeight;
+                    gySum += inputValue * gyWeight;
+                }
+                const magnitude = Math.sqrt(Math.pow(gxSum, 2) + Math.pow(gySum, 2));
+                calculationString = `Gx: ${gxCalculation} = ${gxSum}\n`
+                                  + `Gy: ${gyCalculation} = ${gySum}\n`
+                                  + `Akhir: sqrt(Gx^2 + Gy^2) = sqrt(${gxSum}^2 + ${gySum}^2) = ${magnitude.toFixed(2)}`;
+                break;
+        }
+
+        traceHtml += `<div class="trace-calculation">${calculationString}</div>`;
+        traceHtml += `</div>`;
+
+        calculationTraceEl.innerHTML = traceHtml;
+    }
+
+    // Event Listeners
+    generateRandomInputBtn.addEventListener('click', generateRandomInputMatrix);
+    filterSelectEl.addEventListener('change', () => {
+        if (filterSelectEl.value !== 'none') {
+            generateRandomInputMatrix();
+        } else {
+            toggleContentVisibility(false);
+        }
+    });
+
+    toggleContentVisibility(false);
+</script>
+
+</body>
+</html>
